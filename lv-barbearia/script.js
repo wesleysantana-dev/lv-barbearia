@@ -1,5 +1,5 @@
-// Número da barbearia no formato 55DDDNÚMERO (ex.: 5585999999999). Vazio = o cliente escolhe o contato.
-const ZAP = "";
+// Número da barbearia no formato 55DDDNÚMERO. Vazio = o cliente escolhe o contato.
+const ZAP = "5585999999999";
 
 // Serviços: d = duração em minutos (múltiplos de 30), p = preço em reais
 const SERVICES = [
@@ -12,7 +12,7 @@ const SERVICES = [
 ];
 
 const FIRST = 9 * 60; // primeiro horário: 9h
-const SLOTS = 23;     // 23 blocos de 30 min: último horário às 20h00
+const SLOTS = 23;     // 23 blocos de 30 min: último horário às 20h00 (a barbearia fecha às 20h30)
 
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -27,7 +27,13 @@ const parse = (s) => {
   return new Date(y, m - 1, d);
 };
 const dlabel = (s, o) => parse(s).toLocaleDateString("pt-BR", o);
+
 const svcOf = (id) => SERVICES.find((x) => x.id === id);
+const listOf = (ids) => ids.map(svcOf).filter(Boolean);
+const sumD = (l) => l.reduce((a, s) => a + s.d, 0);
+const sumP = (l) => l.reduce((a, s) => a + s.p, 0);
+const names = (l) => l.map((s) => s.n).join(" + ");
+const dur = (m) => (m >= 60 ? Math.floor(m / 60) + "h" + (m % 60 ? String(m % 60).padStart(2, "0") : "") : m + " min");
 
 // Agendamentos ficam salvos só neste navegador (protótipo)
 let bookings = [];
@@ -36,14 +42,16 @@ try {
 } catch (e) {
   bookings = [];
 }
-bookings = bookings.filter((b) => svcOf(b.svc)); // descarta agendamentos de serviços que não existem mais
+bookings = bookings
+  .map((b) => (b.svcs ? b : { ...b, svcs: [b.svc] })) // converte agendamentos antigos (1 serviço)
+  .filter((b) => Array.isArray(b.svcs) && b.svcs.length && b.svcs.every(svcOf));
 const save = () => {
   try {
     localStorage.setItem("lv-bookings", JSON.stringify(bookings));
   } catch (e) {}
 };
 
-const st = { view: "book", svc: null, date: null, time: null, last: null, err: "", nome: "", tel: "" };
+const st = { view: "book", svcs: [], date: null, time: null, last: null, err: "", nome: "", tel: "" };
 
 // Próximos 7 dias de funcionamento (terça a sábado)
 function openDays() {
@@ -62,7 +70,7 @@ function busy(date) {
   bookings
     .filter((x) => x.date === date)
     .forEach((x) => {
-      for (let k = 0; k < svcOf(x.svc).d / 30; k++) b.add(x.start + k);
+      for (let k = 0; k < sumD(listOf(x.svcs)) / 30; k++) b.add(x.start + k);
     });
   return b;
 }
@@ -85,15 +93,16 @@ function render() {
   if (st.view === "admin") return renderAdmin(app);
   if (st.view === "done") return renderDone(app);
 
-  const s = svcOf(st.svc);
+  const sel = listOf(st.svcs);
   let h =
-    "<h2>Serviço</h2>" +
-    SERVICES.map(
-      (x) =>
-        `<button type="button" class="card${x.id === st.svc ? " on" : ""}" data-svc="${x.id}"><span>${x.n}<small>${x.d} min</small></span><strong>${brl(x.p)}</strong></button>`
-    ).join("");
+    '<h2>Serviços</h2><p class="note">Pode escolher mais de um.</p>' +
+    SERVICES.map((x) => {
+      const on = st.svcs.includes(x.id);
+      return `<button type="button" class="card${on ? " on" : ""}" aria-pressed="${on}" data-svc="${x.id}"><span>${on ? "✓ " : ""}${x.n}<small>${dur(x.d)}</small></span><strong>${brl(x.p)}</strong></button>`;
+    }).join("");
 
-  if (s) {
+  if (sel.length) {
+    h += `<p class="note"><strong>${names(sel)}</strong><br>${dur(sumD(sel))} · ${brl(sumP(sel))}</p>`;
     h +=
       '<h2>Dia</h2><div class="days">' +
       openDays()
@@ -105,8 +114,8 @@ function render() {
       "</div>";
   }
 
-  if (s && st.date) {
-    const n = s.d / 30;
+  if (sel.length && st.date) {
+    const n = sumD(sel) / 30;
     h +=
       '<h2>Horário</h2><div class="slots">' +
       Array.from(
@@ -117,7 +126,7 @@ function render() {
       "</div>";
   }
 
-  if (s && st.date && st.time !== null) {
+  if (sel.length && st.date && st.time !== null) {
     h += `<h2>Seus dados</h2>
 <input id="nome" placeholder="Seu nome" autocomplete="name" value="${esc(st.nome)}">
 <input id="tel" placeholder="WhatsApp com DDD" inputmode="tel" autocomplete="tel" value="${esc(st.tel)}">
@@ -129,11 +138,11 @@ function render() {
 
 function renderDone(app) {
   const b = st.last;
-  const s = svcOf(b.svc);
+  const sel = listOf(b.svcs);
   const when = dlabel(b.date, { weekday: "long", day: "2-digit", month: "long" }) + ", às " + hhmm(b.start);
-  const msg = `Olá! Agendei na LV Barbearia: ${s.n}, ${when}. Nome: ${b.name}.`;
+  const msg = `Olá! Agendei na LV Barbearia: ${names(sel)}, ${when}. Nome: ${b.name}.`;
   app.innerHTML = `<p class="ok">Horário reservado</p>
-<p>${esc(b.name)}, te esperamos na ${esc(when)}.<br>${s.n} · ${brl(s.p)}</p>
+<p>${esc(b.name)}, te esperamos na ${esc(when)}.<br>${names(sel)} · ${dur(sumD(sel))} · ${brl(sumP(sel))}</p>
 <a class="btn" href="https://wa.me/${ZAP}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Enviar confirmação pelo WhatsApp</a>
 <button type="button" class="btn alt" id="again">Novo agendamento</button>`;
 }
@@ -152,7 +161,7 @@ function renderAdmin(app) {
       cur = b.date;
       h += `<h2>${dlabel(b.date, { weekday: "long", day: "2-digit", month: "2-digit" })}</h2>`;
     }
-    h += `<div class="card" style="cursor:default"><span><strong>${hhmm(b.start)}</strong> ${svcOf(b.svc).n}<small>${esc(b.name)} · ${esc(b.phone)}</small></span><button type="button" class="chip" data-del="${b.id}">Cancelar</button></div>`;
+    h += `<div class="card" style="cursor:default"><span><strong>${hhmm(b.start)}</strong> ${names(listOf(b.svcs))}<small>${esc(b.name)} · ${esc(b.phone)}</small></span><button type="button" class="chip" data-del="${b.id}">Cancelar</button></div>`;
   });
   app.innerHTML =
     h + '<p class="note">Protótipo: sem senha e com dados só neste navegador. A versão real terá login e banco de dados.</p>';
@@ -173,8 +182,9 @@ document.addEventListener("click", (e) => {
     return render();
   }
   if (t.dataset.svc) {
-    st.svc = t.dataset.svc;
-    st.time = null;
+    const id = t.dataset.svc;
+    st.svcs = st.svcs.includes(id) ? st.svcs.filter((x) => x !== id) : [...st.svcs, id];
+    st.time = null; // a duração mudou, então o horário precisa ser escolhido de novo
     st.err = "";
     return render();
   }
@@ -193,7 +203,7 @@ document.addEventListener("click", (e) => {
     return render();
   }
   if (t.id === "again") {
-    Object.assign(st, { view: "book", svc: null, date: null, time: null, err: "", nome: "", tel: "" });
+    Object.assign(st, { view: "book", svcs: [], date: null, time: null, err: "", nome: "", tel: "" });
     return render();
   }
   if (t.id === "go") {
@@ -207,12 +217,12 @@ document.addEventListener("click", (e) => {
       $("#err").textContent = "Digite o WhatsApp com DDD, por exemplo 85 99999-9999.";
       return;
     }
-    if (!free(st.date, st.time, svcOf(st.svc).d / 30)) {
+    if (!free(st.date, st.time, sumD(listOf(st.svcs)) / 30)) {
       st.err = "Esse horário acabou de ser ocupado. Escolha outro.";
       st.time = null;
       return render();
     }
-    st.last = { id: Date.now(), svc: st.svc, date: st.date, start: st.time, name, phone };
+    st.last = { id: Date.now(), svcs: [...st.svcs], date: st.date, start: st.time, name, phone };
     bookings.push(st.last);
     save();
     st.view = "done";
