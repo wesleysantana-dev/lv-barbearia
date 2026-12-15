@@ -1,3 +1,2 @@
-app/** linguist-detectable=false
-tests/** linguist-detectable=false
 *.py linguist-detectable=false
+Dockerfile linguist-detectable=false
