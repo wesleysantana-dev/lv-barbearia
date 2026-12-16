@@ -10,5 +10,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-# Hospedagens como o Render definem a variável PORT; localmente usa 8000
+# Usa a porta definida na variável PORT ou 8000 por padrão (Docker / Oracle Cloud)
 CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+
