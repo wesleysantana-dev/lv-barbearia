@@ -91,6 +91,8 @@ Configure no `.env` antes de subir o sistema:
 
 ## Estrutura do projeto
 
+## Estrutura do projeto
+
 ```text
 ├── app/
 │   ├── main.py          # API FastAPI, rotas, consultas e geração do link do WhatsApp
@@ -99,7 +101,7 @@ Configure no `.env` antes de subir o sistema:
 │   ├── seguranca.py     # Autenticação e controle de acesso do painel
 │   └── limites.py       # Rate limiting em memória
 ├── static/
-│   ├── index.html       # Interface do cliente e painel administrativo
+│   ├── index.html       # Estrutura base da página (conteúdo renderizado pelo script.js)
 │   ├── style.css        # Estilização da aplicação
 │   └── script.js        # Consumo da API e interface (agenda dinâmica e painel do barbeiro)
 ├── tests/
