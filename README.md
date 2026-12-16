@@ -11,20 +11,16 @@ Sistema de agendamento online e painel administrativo desenvolvido para a **LV B
 
 ### Catálogo de serviços e agendamento online
 Seleção de múltiplos serviços com cálculo automático de duração e valor total.
-<img width="905" height="840" alt="image" src="https://github.com/user-attachments/assets/d2deee18-f222-42c6-b7a7-7abf3196e338" />
-
+<img width="280" alt="image" src="https://github.com/user-attachments/assets/d2deee18-f222-42c6-b7a7-7abf3196e338" />
 
 ### Seleção de data e horários disponíveis
 Exibição dinâmica apenas dos horários realmente livres conforme o expediente configurado e as reservas já existentes.
-<img width="849" height="766" alt="image" src="https://github.com/user-attachments/assets/f67bc45a-25cc-4293-a701-ac63a2a588d0" />
-
+<img width="280" alt="image" src="https://github.com/user-attachments/assets/f67bc45a-25cc-4293-a701-ac63a2a588d0" />
 
 ### Confirmação da reserva com envio para WhatsApp
 Resumo do agendamento gravado no banco de dados com geração automática de link para envio do comprovante via WhatsApp.
-<img width="836" height="669" alt="image" src="https://github.com/user-attachments/assets/c06796fc-d75c-43c9-9fd2-f4c2a58e824e" />
-<img width="848" height="643" alt="image" src="https://github.com/user-attachments/assets/c01b2bab-cad3-4072-b8d2-ad912a9517ae" />
-
-
+<img width="260" alt="image" src="https://github.com/user-attachments/assets/c06796fc-d75c-43c9-9fd2-f4c2a58e824e" />
+<img width="260" alt="image" src="https://github.com/user-attachments/assets/c01b2bab-cad3-4072-b8d2-ad912a9517ae" />
 
 ### Painel administrativo do barbeiro
 Área restrita por senha onde o barbeiro controla toda a operação da loja:
@@ -33,13 +29,9 @@ Resumo do agendamento gravado no banco de dados com geração automática de lin
 - **Datas especiais:** bloqueio de folgas/feriados (`Fechar este dia`) ou abertura em dias extras (`Abrir neste dia`) sem cancelar automaticamente os horários já agendados.
 - **Controle da agenda:** visualização cronológica das reservas por data com dados do cliente, serviço, valor total e cancelamento individual.
 
-<img width="868" height="888" alt="image" src="https://github.com/user-attachments/assets/5b04fb30-3b13-4910-826b-8db7fb8d5579" />
-
-<img width="852" height="890" alt="image" src="https://github.com/user-attachments/assets/960af5f4-82e6-4267-9478-296ff45daab0" />
-
-<img width="845" height="889" alt="image" src="https://github.com/user-attachments/assets/c5017d63-378b-44b4-8691-51d78c462d53" />
-
-
+<img width="245" alt="image" src="https://github.com/user-attachments/assets/5b04fb30-3b13-4910-826b-8db7fb8d5579" />
+<img width="245" alt="image" src="https://github.com/user-attachments/assets/960af5f4-82e6-4267-9478-296ff45daab0" />
+<img width="245" alt="image" src="https://github.com/user-attachments/assets/c5017d63-378b-44b4-8691-51d7d8c462d53" />
 
 ---
 
