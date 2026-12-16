@@ -89,10 +89,6 @@ Configure no `.env` antes de subir o sistema:
 
 ## Estrutura do projeto
 
-## Estrutura do projeto
-
-## Estrutura do projeto
-
 ```text
 ├── app/
 │   ├── main.py          # API FastAPI, rotas, consultas e geração do link do WhatsApp
