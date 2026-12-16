@@ -34,8 +34,7 @@ Resumo do agendamento gravado no banco de dados com geração automática de lin
 
 <img width="220" alt="image" src="https://github.com/user-attachments/assets/5b04fb30-3b13-4910-826b-8db7fb8d5579" />
 <img width="220" alt="image" src="https://github.com/user-attachments/assets/960af5f4-82e6-4267-9478-296ff45daab0" />
-<img width="220" alt="image" src="https://github.com/user-attachments/assets/c5017d63-378b-44b4-8691-51d7d8c462d53" />
-
+<img width="220" alt="image" src="https://github.com/user-attachments/assets/c5017d63-378b-44b4-8691-51d78c462d53" />
 
 ---
 
