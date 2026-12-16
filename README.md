@@ -104,8 +104,7 @@ Configure no `.env` antes de subir o sistema:
 
   <p>
     <img src="https://img.shields.io/badge/Project-LV%20Barbearia-dc2626" alt="Project LV Barbearia" />
-    <img src="https://img.shields.io/badge/Language-Python-3776AB" alt="Language Python" />
-    <img src="https://img.shields.io/badge/Backend-FastAPI-009688" alt="Backend FastAPI" />
+    <img src="https://img.shields.io/badge/Backend-Python%20%7C%20FastAPI-3776AB" alt="Backend Python e FastAPI" />
     <img src="https://img.shields.io/badge/Frontend-JavaScript-d97706" alt="Frontend JavaScript" />
     <img src="https://img.shields.io/badge/Database-PostgreSQL-336791" alt="Database PostgreSQL" />
     <img src="https://img.shields.io/badge/Containers-Docker-2496ED" alt="Containers Docker" />
