@@ -29,7 +29,7 @@ Resumo do agendamento gravado no banco de dados com geração automática de lin
 Área restrita por senha onde o barbeiro controla toda a operação da loja:
 - **Gestão de serviços:** cadastro, edição de nome, valor e duração (de 30 min a 4h), exclusão e opção de ocultar serviços temporariamente (`Visível no site`) sem perder o histórico.
 - **Grade semanal flexível:** ativação individual de segunda a domingo com horários de abertura e fechamento personalizados para cada dia.
-- **Datas especiais:** bloqueio de folgas/feriados (`Fechar este dia`) ou abertura em dias extras (`Abrir neste dia`) sem cancelar automaticamente os horários já agendados.
+- **Datas especiais:** bloqueio de folgas/feriados (`Fechar este dia`) ou abertura em dias extras (`Abrir neste dia`), impedindo o fechamento de datas que já possuem clientes agendados (`HTTP 409`).
 - **Controle da agenda:** visualização cronológica das reservas por data com dados do cliente, serviço, valor total e cancelamento individual.
 
 <img width="220" alt="image" src="https://github.com/user-attachments/assets/5b04fb30-3b13-4910-826b-8db7fb8d5579" />
@@ -43,7 +43,7 @@ Resumo do agendamento gravado no banco de dados com geração automática de lin
 - Agendamento de múltiplos serviços com cálculo automático de duração e valor total.
 - Prevenção de conflito de horários direto no banco via constraint `EXCLUDE` (`btree_gist`).
 - Preservação do preço histórico em cada agendamento.
-- Painel administrativo com login para gerenciar serviços, horários da semana, datas especiais, bloqueios, agenda e WhatsApp da loja.
+- Painel administrativo com login para gerenciar serviços, horários da semana, datas especiais e agenda (a API também expõe endpoints de bloqueios e configuração de WhatsApp).
 - Link de confirmação automático via WhatsApp (`wa.me`) ao finalizar a reserva.
 - Hospedagem em VPS Linux (Ubuntu) na Oracle Cloud com Docker Compose, reinício automático dos containers e HTTPS.
 
@@ -85,15 +85,39 @@ Configure no `.env` antes de subir o sistema:
 - `CORS_ORIGINS`
 - `WHATSAPP_LOJA`
 
-- ---
+---
+
+## Estrutura do projeto
+
+```text
+├── app/
+│   ├── main.py          # Ponto de entrada da API FastAPI, rotas e consultas
+│   ├── agenda.py        # Regras de agendamento e cálculo de horários livres
+│   ├── db.py            # Conexão, schema e seed do PostgreSQL
+│   ├── seguranca.py     # Autenticação e controle de acesso do painel
+│   └── limites.py       # Rate limiting em memória
+├── static/
+│   ├── index.html       # Interface do cliente e painel administrativo
+│   ├── style.css        # Estilização da aplicação
+│   └── script.js        # Consumo da API, agenda dinâmica e link do WhatsApp
+├── tests/
+│   ├── test_agenda.py   # Testes unitários das regras de horários, autenticação e rate limit
+│   └── test_api.py      # Testes dos endpoints da API e bloqueios
+├── Dockerfile           # Imagem da aplicação Python
+├── docker-compose.yml   # Orquestração dos containers da API e do PostgreSQL
+├── requirements.txt     # Dependências Python do projeto
+└── .env.example         # Modelo de variáveis de ambiente
+```
+
+---
 
 ## O que eu aprendi
+
 - **Persistência e parametrização no banco:** substituição de dados antes fixos no front-end (`hardcode` em JavaScript) por registros no PostgreSQL, mantendo o histórico de contato dos clientes na agenda e permitindo atualizar configurações da loja sem alterar o código.
 - **Controle de concorrência no banco:** como impedir dois agendamentos no mesmo horário direto no PostgreSQL usando constraint `EXCLUDE` (`btree_gist`), sem depender apenas de validação no código.
 - **Preservação de histórico financeiro:** por que gravar o valor cobrado no momento da reserva em vez de puxar sempre do catálogo atual, evitando que reajustes de preço alterem agendamentos antigos.
 - **Testes automatizados:** escrita de testes com `pytest` e banco isolado (`TEST_DATABASE_URL`) para validar regras de horários livres, duração acumulada e bloqueios.
 - **Deploy em servidor real:** empacotamento da API e do banco com Docker Compose e publicação em VPS Linux na nuvem com HTTPS e reinício automático.
-
 
 ---
 
@@ -111,6 +135,3 @@ Configure no `.env` antes de subir o sistema:
     <img src="https://img.shields.io/badge/Deploy-Oracle%20Cloud-c74634" alt="Deploy Oracle Cloud" />
   </p>
 </div>
-
-
-
