@@ -89,9 +89,11 @@ Configure no `.env` antes de subir o sistema:
 
 ## Estrutura do projeto
 
+## Estrutura do projeto
+
 ```text
 ├── app/
-│   ├── main.py          # Ponto de entrada da API FastAPI, rotas e consultas
+│   ├── main.py          # API FastAPI, rotas, consultas e geração do link do WhatsApp
 │   ├── agenda.py        # Regras de agendamento e cálculo de horários livres
 │   ├── db.py            # Conexão, schema e seed do PostgreSQL
 │   ├── seguranca.py     # Autenticação e controle de acesso do painel
@@ -99,7 +101,7 @@ Configure no `.env` antes de subir o sistema:
 ├── static/
 │   ├── index.html       # Interface do cliente e painel administrativo
 │   ├── style.css        # Estilização da aplicação
-│   └── script.js        # Consumo da API, agenda dinâmica e link do WhatsApp
+│   └── script.js        # Consumo da API e interface (agenda dinâmica e painel do barbeiro)
 ├── tests/
 │   ├── test_agenda.py   # Testes unitários das regras de horários, autenticação e rate limit
 │   └── test_api.py      # Testes dos endpoints da API e bloqueios
