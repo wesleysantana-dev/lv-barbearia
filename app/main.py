@@ -23,7 +23,7 @@ from .limites import excedeu  # noqa: E402
 
 HORA = r"^([01]\d|2[0-3]):[0-5]\d$"
 MAX_DIAS = int(os.getenv("DIAS_MAX_ANTECEDENCIA", "60"))
-STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+STATIC_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
 
 @asynccontextmanager
