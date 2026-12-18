@@ -16,10 +16,10 @@ from pydantic import BaseModel, Field, field_validator
 
 load_dotenv()
 
-from . import seguranca  # noqa: E402
-from .agenda import gerar_horarios, hhmm, inicio_valido, minutos  # noqa: E402
-from .db import get_conn, init_db  # noqa: E402
-from .limites import excedeu  # noqa: E402
+from . import seguranca
+from .agenda import gerar_horarios, hhmm, inicio_valido, minutos  
+from .db import get_conn, init_db
+from .limites import excedeu
 
 HORA = r"^([01]\d|2[0-3]):[0-5]\d$"
 MAX_DIAS = int(os.getenv("DIAS_MAX_ANTECEDENCIA", "60"))
