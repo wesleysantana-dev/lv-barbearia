@@ -57,7 +57,7 @@ def test_agendar_e_impedir_horario_duplicado(client):
 
 def test_servico_longo_nao_invade_horario_ocupado(client):
     s = ids(client)
-    assert agendar(client, [s["Luzes"]], "10:00").status_code == 201      # 10:00 às 11:30
+    assert agendar(client, [s["Luzes"]], "10:00").status_code == 201      
     assert agendar(client, [s["Corte social"]], "11:00").status_code == 409
     assert agendar(client, [s["Corte social"]], "11:30").status_code == 201
 
@@ -155,3 +155,44 @@ def test_remover_data_especial_volta_ao_normal(client):
 def test_datas_especiais_exigem_login(client):
     assert client.get("/api/admin/excecoes").status_code == 401
     assert client.put(f"/api/admin/excecoes/{proximo_domingo()}", json={"aberto": False}).status_code == 401
+
+
+def _dia_e_semana():
+    dia = proximo_dia_aberto()
+    return dia, date.fromisoformat(dia).weekday()
+
+
+def test_intervalo_de_almoco_tira_horarios_todo_dia(client):
+    s, h = ids(client), token(client)
+    dia, wd = _dia_e_semana()
+    r = client.put(f"/api/admin/horarios/{wd}", headers=h, json={
+        "aberto": True, "abre": "09:00", "fecha": "20:30", "pausa_ini": "12:00", "pausa_fim": "13:00"})
+    assert r.status_code == 200
+    livres = {x["inicio"]: x["livre"] for x in client.get(
+        f"/api/disponibilidade?dia={dia}&servicos={s['Corte social']}").json()["horarios"]}
+    assert livres["11:30"] and not livres["12:00"] and not livres["12:30"] and livres["13:00"]
+    assert agendar(client, [s["Corte social"]], "12:00").status_code == 409
+    assert agendar(client, [s["Luzes"]], "11:00").status_code == 409   # 11:00 às 12:30 invade o almoço
+    assert agendar(client, [s["Luzes"]], "13:00").status_code == 201
+    publico = {x["dia_semana"]: x for x in client.get("/api/horarios").json()["horarios"]}
+    assert publico[wd]["pausa_ini"] == "12:00" and publico[wd]["pausa_fim"] == "13:00"
+
+
+def test_intervalo_precisa_estar_dentro_do_expediente(client):
+    h = token(client)
+    _, wd = _dia_e_semana()
+    base = {"aberto": True, "abre": "09:00", "fecha": "20:30"}
+    assert client.put(f"/api/admin/horarios/{wd}", headers=h, json={**base, "pausa_ini": "20:00", "pausa_fim": "21:00"}).status_code == 400
+    assert client.put(f"/api/admin/horarios/{wd}", headers=h, json={**base, "pausa_ini": "12:00"}).status_code == 400
+    assert client.put(f"/api/admin/horarios/{wd}", headers=h, json={**base, "pausa_ini": "13:00", "pausa_fim": "12:00"}).status_code == 400
+
+
+def test_mudar_horario_da_semana_nao_atropela_cliente_marcado(client):
+    s, h = ids(client), token(client)
+    _, wd = _dia_e_semana()
+    assert agendar(client, [s["Corte social"]], "12:30").status_code == 201
+    assert client.put(f"/api/admin/horarios/{wd}", headers=h, json={"aberto": False}).status_code == 409
+    cobre = {"aberto": True, "abre": "09:00", "fecha": "20:30", "pausa_ini": "12:00", "pausa_fim": "13:00"}
+    assert client.put(f"/api/admin/horarios/{wd}", headers=h, json=cobre).status_code == 409
+    livre = {**cobre, "pausa_ini": "15:00", "pausa_fim": "16:00"}
+    assert client.put(f"/api/admin/horarios/{wd}", headers=h, json=livre).status_code == 200

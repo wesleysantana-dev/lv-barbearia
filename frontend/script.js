@@ -37,7 +37,7 @@ const setTk = (v) => {
 };
 
 const st = {
-  view: "book", // book | done | login | admin
+  view: "book", 
   servs: [], days: [], hours: [], slots: [],
   svcs: [], date: null, time: null, nome: "", tel: "", err: "", busy: false, last: null,
   pw: "", ags: [], exc: [], adminServs: [], aerr: "", aok: "",
@@ -68,7 +68,7 @@ async function api(path, method = "GET", body) {
 
 const sel = () => st.servs.filter((s) => st.svcs.includes(s.id));
 const resumo = () => {
-  const o = st.hours.filter((h) => h.aberto).map((h) => SEMANA[h.dia_semana].slice(0, 3) + " " + h.abre + "–" + h.fecha);
+  const o = st.hours.filter((h) => h.aberto).map((h) => SEMANA[h.dia_semana].slice(0, 3) + " " + h.abre + "–" + h.fecha + (h.pausa_ini ? " (intervalo " + h.pausa_ini + "–" + h.pausa_fim + ")" : ""));
   return o.length ? "Atendimento: " + o.join(" · ") : "";
 };
 
@@ -261,7 +261,8 @@ function renderAdmin(app) {
     h +=
       `<div class="card wk"><label class="row"><input type="checkbox" data-wk="${d}"${c.aberto ? " checked" : ""}> ${SEMANA[d]}</label>` +
       (c.aberto
-        ? `<span class="hrs"><select data-wf="${d}" aria-label="Abre">${opts(c.abre, 360, 23 * 60)}</select> às <select data-wt="${d}" aria-label="Fecha">${opts(c.fecha, 390, 23 * 60 + 30)}</select></span>`
+        ? `<span class="hrs"><select data-wf="${d}" aria-label="Abre">${opts(c.abre, 360, 23 * 60)}</select> às <select data-wt="${d}" aria-label="Fecha">${opts(c.fecha, 390, 23 * 60 + 30)}</select></span>` +
+        `<span class="hrs" style="width:100%;margin-top:8px"><span class="note">Intervalo (almoço):</span> <select data-pi="${d}" aria-label="Início do intervalo"><option value=""${c.pausa_ini ? "" : " selected"}>Sem intervalo</option>${opts(c.pausa_ini, mins(c.abre), mins(c.fecha) - 30)}</select> às <select data-pf="${d}" aria-label="Fim do intervalo"${c.pausa_ini ? "" : " disabled"}>${opts(c.pausa_fim, c.pausa_ini ? mins(c.pausa_ini) + 30 : mins(c.abre) + 30, mins(c.fecha))}</select></span>`
         : '<span class="note">Fechado</span>') +
       "</div>";
   }
@@ -300,6 +301,28 @@ document.addEventListener("change", async (e) => {
     st.ns.duracao_min = Number(t.value);
     return;
   }
+  if (d.pi !== undefined || d.pf !== undefined) {
+    const dia = Number(d.pi ?? d.pf);
+    const c = st.hours.find((x) => x.dia_semana === dia) || {};
+    let pi = c.pausa_ini || null;
+    let pf = c.pausa_fim || null;
+    if (d.pi !== undefined) {
+      pi = t.value || null;
+      pf = pi ? (pf && mins(pf) > mins(pi) ? pf : hhmm(Math.min(mins(pi) + 60, mins(c.fecha)))) : null;
+    } else {
+      pf = t.value;
+    }
+    try {
+      await api(`/api/admin/horarios/${dia}`, "PUT", { aberto: true, abre: c.abre, fecha: c.fecha, pausa_ini: pi, pausa_fim: pf });
+      st.hours = (await api("/api/admin/horarios")).horarios;
+      st.aerr = "";
+      st.aok = pi ? "Intervalo salvo!" : "Intervalo removido!";
+    } catch (err) {
+      st.aerr = err.message;
+      st.aok = "";
+    }
+    return render();
+  }
   if (d.wk !== undefined || d.wf !== undefined || d.wt !== undefined) {
     const dia = Number(d.wk ?? d.wf ?? d.wt);
     const c = st.hours.find((x) => x.dia_semana === dia) || {};
@@ -314,7 +337,10 @@ document.addEventListener("change", async (e) => {
       if (mins(abre) >= mins(fecha)) abre = hhmm(mins(fecha) - 30);
     }
     try {
-      await api(`/api/admin/horarios/${dia}`, "PUT", { aberto, abre: aberto ? abre : null, fecha: aberto ? fecha : null });
+      let pi = aberto ? c.pausa_ini || null : null;
+      let pf = aberto ? c.pausa_fim || null : null;
+      if (pi && !(mins(abre) <= mins(pi) && mins(pf) <= mins(fecha))) pi = pf = null; // ficou fora do novo expediente
+      await api(`/api/admin/horarios/${dia}`, "PUT", { aberto, abre: aberto ? abre : null, fecha: aberto ? fecha : null, pausa_ini: pi, pausa_fim: pf });
       st.hours = (await api("/api/admin/horarios")).horarios;
       st.aerr = "";
       st.aok = "Horário atualizado!";

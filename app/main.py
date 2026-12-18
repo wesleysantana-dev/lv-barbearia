@@ -16,10 +16,10 @@ from pydantic import BaseModel, Field, field_validator
 
 load_dotenv()
 
-from . import seguranca  # noqa: E402
-from .agenda import gerar_horarios, hhmm, inicio_valido, minutos  # noqa: E402
-from .db import get_conn, init_db  # noqa: E402
-from .limites import excedeu  # noqa: E402
+from . import seguranca 
+from .agenda import gerar_horarios, hhmm, inicio_valido, minutos
+from .db import get_conn, init_db
+from .limites import excedeu
 
 HORA = r"^([01]\d|2[0-3]):[0-5]\d$"
 MAX_DIAS = int(os.getenv("DIAS_MAX_ANTECEDENCIA", "60"))
@@ -61,7 +61,7 @@ def _expediente(conn, dia: date):
         "SELECT * FROM horarios WHERE dia_semana = %s", (dia.weekday(),)).fetchone()
     if not h or not h["aberto"]:
         return None
-    return h["abre_min"], h["fecha_min"]
+    return h["abre_min"], h["fecha_min"], h.get("pausa_ini_min"), h.get("pausa_fim_min")
 
 
 _bearer = HTTPBearer(auto_error=False)  
@@ -167,6 +167,8 @@ class HorarioIn(BaseModel):
     aberto: bool
     abre: str | None = Field(default=None, pattern=HORA)
     fecha: str | None = Field(default=None, pattern=HORA)
+    pausa_ini: str | None = Field(default=None, pattern=HORA)  # início do intervalo (ex.: almoço)
+    pausa_fim: str | None = Field(default=None, pattern=HORA)
 
 
 class ExcecaoIn(BaseModel):
@@ -209,7 +211,9 @@ def horarios_de_funcionamento():
     return {"horarios": [
         {"dia_semana": r["dia_semana"], "aberto": r["aberto"],
          "abre": hhmm(r["abre_min"]) if r["aberto"] else None,
-         "fecha": hhmm(r["fecha_min"]) if r["aberto"] else None}
+         "fecha": hhmm(r["fecha_min"]) if r["aberto"] else None,
+         "pausa_ini": hhmm(r["pausa_ini_min"]) if r["aberto"] and r["pausa_ini_min"] is not None else None,
+         "pausa_fim": hhmm(r["pausa_fim_min"]) if r["aberto"] and r["pausa_fim_min"] is not None else None}
         for r in linhas
     ]}
 
@@ -242,6 +246,8 @@ def disponibilidade(dia: date, servicos: str):
         ocupados = [(r["inicio_min"], r["fim_min"]) for r in conn.execute(
             """SELECT inicio_min, fim_min FROM agendamentos WHERE dia = %s AND status = 'confirmado'
                UNION ALL SELECT inicio_min, fim_min FROM bloqueios WHERE dia = %s""", (dia, dia)).fetchall()]
+    if exp[2] is not None:  # intervalo de almoço do dia da semana
+        ocupados.append((exp[2], exp[3]))
     agora_min = agora.hour * 60 + agora.minute if dia == agora.date() else None
     return {"dia": dia, "aberto": True, "duracao_min": dur,
             "horarios": gerar_horarios(exp[0], exp[1], dur, ocupados, agora_min)}
@@ -269,6 +275,8 @@ def criar_agendamento(body: AgendamentoIn, request: Request):
             raise HTTPException(400, "A barbearia não abre nesse dia.")
         if not inicio_valido(exp[0], exp[1], inicio, dur):
             raise HTTPException(400, "Horário fora do expediente.")
+        if exp[2] is not None and inicio < exp[3] and exp[2] < inicio + dur:
+            raise HTTPException(409, "Esse horário cai no intervalo de almoço.")
         if body.dia == agora.date() and inicio <= agora.hour * 60 + agora.minute:
             raise HTTPException(400, "Esse horário já passou.")
         fim = inicio + dur
@@ -397,13 +405,35 @@ def admin_editar_horario(dia_semana: int, body: HorarioIn):
     fecha = minutos(body.fecha) if body.aberto and body.fecha else None
     if body.aberto and (abre is None or fecha is None or fecha <= abre):
         raise HTTPException(400, "Informe abre e fecha, com fecha depois de abre.")
+    p_ini = minutos(body.pausa_ini) if body.aberto and body.pausa_ini else None
+    p_fim = minutos(body.pausa_fim) if body.aberto and body.pausa_fim else None
+    if (p_ini is None) != (p_fim is None):
+        raise HTTPException(400, "Informe o início e o fim do intervalo, ou deixe os dois vazios.")
+    if p_ini is not None and not (abre <= p_ini < p_fim <= fecha):
+        raise HTTPException(400, "O intervalo precisa ficar dentro do horário de funcionamento.")
+    # não deixa mudar a semana se isso atropelar clientes já marcados nesse dia da semana
+    cond = ("status = 'confirmado' AND dia >= %s AND EXTRACT(ISODOW FROM dia)::int = %s "
+            "AND NOT EXISTS (SELECT 1 FROM excecoes e WHERE e.dia = agendamentos.dia)")
+    params = [_agora().date(), dia_semana + 1]
+    if body.aberto:
+        cond += " AND (inicio_min < %s OR fim_min > %s"
+        params += [abre, fecha]
+        if p_ini is not None:
+            cond += " OR (inicio_min < %s AND %s < fim_min)"
+            params += [p_fim, p_ini]
+        cond += ")"
     with get_conn() as conn:
+        if conn.execute("SELECT 1 FROM agendamentos WHERE " + cond, params).fetchone():
+            raise HTTPException(409, "Já há clientes marcados nesse dia da semana que ficariam fora do novo horário. Cancele-os antes.")
         conn.execute(
-            """INSERT INTO horarios (dia_semana, aberto, abre_min, fecha_min) VALUES (%s,%s,%s,%s)
+            """INSERT INTO horarios (dia_semana, aberto, abre_min, fecha_min, pausa_ini_min, pausa_fim_min)
+               VALUES (%s,%s,%s,%s,%s,%s)
                ON CONFLICT (dia_semana) DO UPDATE SET aberto = EXCLUDED.aberto,
-               abre_min = EXCLUDED.abre_min, fecha_min = EXCLUDED.fecha_min""",
-            (dia_semana, body.aberto, abre, fecha))
-    return {"dia_semana": dia_semana, "aberto": body.aberto, "abre": body.abre, "fecha": body.fecha}
+               abre_min = EXCLUDED.abre_min, fecha_min = EXCLUDED.fecha_min,
+               pausa_ini_min = EXCLUDED.pausa_ini_min, pausa_fim_min = EXCLUDED.pausa_fim_min""",
+            (dia_semana, body.aberto, abre, fecha, p_ini, p_fim))
+    return {"dia_semana": dia_semana, "aberto": body.aberto, "abre": body.abre, "fecha": body.fecha,
+            "pausa_ini": body.pausa_ini, "pausa_fim": body.pausa_fim}
 
 
 @app.get("/api/admin/excecoes", dependencies=[Depends(exigir_admin)])

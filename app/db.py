@@ -33,6 +33,9 @@ SCHEMA = [
         fecha_min INTEGER,
         CHECK (NOT aberto OR (abre_min IS NOT NULL AND fecha_min > abre_min))
     )""",
+    # Intervalo diário (ex.: almoço) de cada dia da semana
+    "ALTER TABLE horarios ADD COLUMN IF NOT EXISTS pausa_ini_min INTEGER",
+    "ALTER TABLE horarios ADD COLUMN IF NOT EXISTS pausa_fim_min INTEGER",
     # Datas especiais: folga, feriado ou dia extra. Valem só para a data e vencem o horário da semana
     """CREATE TABLE IF NOT EXISTS excecoes (
         dia DATE PRIMARY KEY,
@@ -62,7 +65,7 @@ SCHEMA = [
         EXCLUDE USING gist (dia WITH =, int4range(inicio_min, fim_min) WITH &&)
             WHERE (status = 'confirmado')
     )""",
-    # Guarda nome, duração e preço no momento da marcação: mudar o preço depois não altera o histórico
+    # Guarda nome, duração e preço no momento da marcação: mudar o preço depois não altera nd referente ao historico
     """CREATE TABLE IF NOT EXISTS agendamento_servicos (
         agendamento_id INTEGER NOT NULL REFERENCES agendamentos(id) ON DELETE CASCADE,
         servico_id INTEGER REFERENCES servicos(id) ON DELETE SET NULL,
